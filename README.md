@@ -120,6 +120,7 @@ python visa_status.py monitor -e .env
 
 ### 5. SRE Compliance & Safety
 Built for long-term stability:
+- **Static file isolation**: Only the bundled frontend assets are served; the API server fails closed if unavailable. Private config and backups are not public assets.
 - **Zero-Trust Persistence**: Every write operation uses `tempfile` + `os.replace` to ensure zero file truncation risk.
 - **Resource Closed-Loop**: Global `Context` tracking ensures 100% reclamation of Chromium processes, even on catastrophic failure.
 - **Rate Limit Resilience**: SMTP flow control (e.g., 10 emails/min) and business-level deduplication prevent IP/Account blacklisting.
@@ -227,6 +228,7 @@ python visa_status.py monitor -e .env
 3. 重载并启动：`sudo systemctl daemon-reload && sudo systemctl enable --now cz-visa-monitor`
 
 ### 5. SRE 合规与安全性
+- **静态文件隔离**：仅提供内置前端资源；API 处理器不可用时停止 HTTP 服务，不公开私有配置及备份。
 专为长期稳定运行而设计：
 - **零信任持久化**: 每次写入操作均遵循 `临时文件 -> os.replace` 流程，确保文件绝不会出现“半截”或 0 字节损坏。
 - **资源闭锁**: 全局 Context 追踪确保在任何灾难性故障下，Chromium 进程都能被 100% 回收。

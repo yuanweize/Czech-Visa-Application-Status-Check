@@ -5,8 +5,7 @@ HTTP服务器模块
 from __future__ import annotations
 
 import threading
-from functools import partial
-from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
+from http.server import ThreadingHTTPServer
 from typing import Callable
 
 # 尝试导入API服务器
@@ -49,11 +48,10 @@ def start_http_server(
         except Exception as e:
             log_func(f"Failed to start cleanup thread: {e}")
     else:
-        # 回退到简单的静态文件服务
-        handler = partial(SimpleHTTPRequestHandler, directory=site_dir)
-        server = ThreadingHTTPServer(("0.0.0.0", port), handler)
-        log_func(f"HTTP server started (static only) - dir={site_dir} port={port}")
-    
+        # Fail closed: the site directory contains private application data.
+        log_func("HTTP server disabled: secure API handler unavailable")
+        return
+
     # 启动服务器线程
     server_thread = threading.Thread(target=server.serve_forever, daemon=True)
     server_thread.start()
