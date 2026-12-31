@@ -336,47 +336,19 @@ class APIHandler(BaseHTTPRequestHandler):
         if not file_path or file_path == '/':
             file_path = 'index.html'
         
-        # SECURITY: Block access to sensitive files
-        blocked_files = {
-            'status.json',      # Contains session data and sensitive information
-            '.env',             # Environment configuration
-            'config.json',      # Configuration files
-            'backup.json',      # Backup files
-        }
-        
-        # Common browser/dev tool requests that should be silently blocked
-        silent_blocked_patterns = [
-            '.well-known/',
-            'favicon.ico',
-            'robots.txt',
-            'sitemap.xml',
-            'manifest.json',
-            '.git/',
-            '.vscode/',
-            '__pycache__/',
-            'node_modules/',
-        ]
-        
-        # Check if this is a silent block (browser/dev tools)
-        is_silent_block = any(pattern in file_path for pattern in silent_blocked_patterns)
-        
-        # Also block any hidden files or files starting with dot, and any access to site/config
-        if (
-            file_path in blocked_files 
-            or file_path.startswith('.') 
-            or '/.env' in file_path 
-            or '/status.json' in file_path
-            or file_path.startswith('config/')
-            or '/config/' in file_path
-        ):
-            if not is_silent_block:
-                print(f"[{_now_iso()}] SECURITY: Blocked access to sensitive file: {file_path}")
-            self._send_error_redirect(403, "Access denied")
+        # Only known frontend assets are public. Resolve symlinks before opening;
+        # private storage and backups must never be exposed as static content.
+        public_files = {'index.html', 'assets/app.js', 'assets/style.css', 'assets/logo.png'}
+        if file_path not in public_files:
+            self._send_error_redirect(404, "File not found")
             return
-        
-        # Build full file path
-        full_path = Path(self.site_dir) / file_path
-        
+
+        site_root = Path(self.site_dir).resolve()
+        full_path = (site_root / file_path).resolve()
+        if full_path != site_root / file_path:
+            self._send_error_redirect(404, "File not found")
+            return
+
         try:
             if full_path.exists() and full_path.is_file():
                 # Determine content type
